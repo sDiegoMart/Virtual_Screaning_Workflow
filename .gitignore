@@ -1,8 +1,11 @@
 # Byte-compiled / optimized / DLL files
 __pycache__/
-*.py[codz]
-*$py.class
-
+*.py[cod]
+build/
+dist/
+*.spec
+bin_vina/
+.venv/
 # C extensions
 *.so
 

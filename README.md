@@ -1,45 +1,51 @@
 # AutoDock Vina Virtual Screening Pipeline
 
-A Python-based, fully automated pipeline for ligand preparation, receptor preparation, virtual screening, and result analysis using AutoDock Vina.
+A Python-based, fully automated pipeline—available via **CLI** or **Desktop GUI (`VinaScreeningStudio`)**—for ligand preparation, pure-Python receptor parameterization, virtual screening, and result analysis using AutoDock Vina.
 
-This workflow seamlessly takes you from a raw SMILES CSV file to fully processed, ranked docking results, automated environment provisioning via Conda, and structured outputs with minimal manual intervention.
+This workflow seamlessly takes you from a raw SMILES CSV file and a PDB structure (local or RCSB PDB ID) to fully processed, ranked docking results, automated environment provisioning via Conda, standalone portable executables, and publication-ready outputs.
 
 ---
 
 ## Features
 
-- **Automated Master Orchestration**: Run the entire pipeline sequentially using `main.py` or run individual modular scripts step-by-step.
-- **Dynamic Environment Management**: Automatically creates or updates the Conda environment (`vina_pipeline`) without throwing prefix conflicts.
-- **Dynamic Project Path Lookup**: Flexible project configuration resolution (`glob("*/project_config.json")`) allowing execution across any working directory without path errors.
-- **Ligand Preparation**: 3D conformer generation using RDKit and legacy PDBQT conversion using Meeko.
-- **Receptor Preparation & Open Babel CLI Integration**:
-  - Automatically fetches structures from RCSB PDB or processes local PDB files.
-  - Cleans structures to retain protein atoms (`ATOM`, `TER`, `END`).
-  - Adds polar hydrogens (`-h`) and calculates Gasteiger charges via Open Babel CLI.
-  - **Tag Sanitization**: Automatically strips non-rigid tags (`ROOT`, `ENDROOT`, `BRANCH`, `ENDBRANCH`, `TORSDOF`) to enforce rigidity requirements for AutoDock Vina receptors.
-- **Virtual Screening with AutoDock Vina**:
-  - Live progress monitoring using `tqdm`.
-  - Real-time log file capture per ligand.
-  - Temporary progress tracking (`screening_progress.csv`).
-- **Result Analysis & Reporting**:
+- **Desktop Graphical User Interface (`gui_pipeline.py`) & Portable Executable (`build_portable.py`)**:
+  - Intuitive Tkinter GUI to manage projects, browse ligand CSVs, inspect PDB structures, configure grid boxes, and monitor real-time execution logs.
+  - One-command PyInstaller builder (`build_portable.py`) that bundles Python, RDKit, Meeko, BioPython, Matplotlib, and the official AutoDock Vina binary into a standalone portable executable (`VinaScreeningStudio.exe`) with silent background execution (`CREATE_NO_WINDOW` on Windows).
+- **Automated Master Orchestration (`main.py`)**: Run the entire pipeline sequentially from the terminal or execute individual modular scripts step-by-step.
+- **Pure-Python Receptor Preparation (`prepare_receptor.py`)**:
+  - Fetches structures directly from RCSB PDB or loads local `.pdb` files without external Open Babel CLI dependencies.
+  - Interactive or GUI-based **chain filtering** (keep all protein chains or specific subsets such as `A,B`) while removing waters/solvents and retaining catalytic metal ions (`Zn`, `Mg`, `Mn`, `Ca`, `Fe`, `Cu`, `Co`, `Ni`).
+  - Builds **explicit 3D polar hydrogens (`HD`)** on backbone amides and polar/charged side chains (`SER`, `THR`, `TYR`, `CYS`, `TRP`, `HIS`, `ASN`, `GLN`, `LYS`, `ARG`).
+  - Assigns **united-atom Kollman** or **RDKit Gasteiger–Marsili** partial charges and AutoDock4/Vina atom types, exporting a full charge and polar-hydrogen audit in `receptor_info.json`.
+  - Automatically eliminates incompatible ligand-torsion tags (`ROOT`, `ENDROOT`, `BRANCH`, `ENDBRANCH`, `TORSDOF`) to guarantee rigid-receptor compatibility in AutoDock Vina.
+- **Automatic or Manual Grid Box Configuration**:
+  - **Co-crystallized Ligand Auto-Detection**: Inspects PDB heteroatoms (filtering out waters, ions, and crystallization buffers), computes the ligand centroid (`center_x`, `center_y`, `center_z`), and sets box dimensions (`size_x`, `size_y`, `size_z`) using a customizable margin (in $\text{\AA}$).
+  - **Manual Grid Box**: Allows full manual entry of center coordinates, box dimensions, `exhaustiveness`, `num_modes`, and `energy_range`.
+- **Ligand Preparation (`prepare_ligands.py`)**: 3D conformer generation and UFF energy minimization using RDKit, followed by PDBQT conversion using Meeko.
+- **Virtual Screening with AutoDock Vina (`docking_screaning.py`)**:
+  - Automatically resolves bundled portable (`sys._MEIPASS/bin_vina`), local (`bin_vina/`), or system `PATH` AutoDock Vina binaries.
+  - Live progress monitoring using `tqdm`, per-ligand log capture, and incremental progress tracking (`screening_progress.csv`).
+- **Result Analysis & Reporting (`docking_out.py`)**:
   - Complete ranking by binding affinity energy (`screening_results.csv`).
   - Automated extraction of Top 100 hit structures to `top100_structures/`.
-  - High-resolution affinity distribution histogram (`affinity_histogram.png`).
+  - High-resolution affinity distribution histogram (`affinity_histogram.png`, 300 DPI).
   - Comprehensive statistical summary report (`docking_statistics.txt`).
 
 ---
 
 ## Requirements
 
-### System Requirements
-- Python 3.10+
-- Conda / Miniconda / Anaconda
-- Open Babel (CLI binary `obabel` available in PATH or Conda)
-- AutoDock Vina executable (`vina` or `vina.exe` available in PATH or local execution directory)
+### Option 1: Standalone Portable Executable (No Installation Required)
+- Download or build `VinaScreeningStudio.exe` (see [Building the Portable Executable](#building-the-portable-executable)).
+- No Python, Conda, or external binary installation is needed on the target machine.
 
-### Core Dependencies
+### Option 2: Running from Source (Python / Conda)
+- Python 3.10+ (3.11 recommended)
+- Conda / Miniconda / Anaconda
+- AutoDock Vina executable (`vina` or `vina.exe` in `bin_vina/` or system `PATH`)
+
+### Core Python Dependencies
 ```text
-openbabel
 rdkit
 meeko
 vina
@@ -49,6 +55,7 @@ requests
 biopython
 matplotlib
 tqdm
+pyinstaller
 ```
 
 ---
@@ -57,31 +64,45 @@ tqdm
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/your_username/AutoDock-Vina-Virtual-Screening-Pipeline.git
-   cd AutoDock-Vina-Virtual-Screening-Pipeline
+   git clone https://github.com/sDiegoMart/Virtual_Screaning_Workflow.git
+   cd Virtual_Screaning_Workflow
    ```
 
-2. **Perform Initial Setup**:
+2. **Initialize the project and Conda environment**:
    ```bash
    python setup.py
+   conda env create -f <project_name>/environment.yml
+   conda activate vina_pipeline
    ```
-   *Or simply run `python main.py` to handle setup, Conda environment creation/update, and pipeline execution automatically.*
+   *(Or run `python main.py` to handle setup, Conda environment creation/verification, and CLI pipeline execution automatically).*
 
 ---
 
 ## Workflow & Execution
 
-The complete pipeline can be executed in two ways:
+The pipeline can be executed in three ways:
 
-### Option A: Master Automated Execution (Recommended)
+### Option A: Desktop Graphical Interface (Recommended for Interactive Use)
 
-Run the master orchestrator to handle environment checks, project initialization, ligand/receptor preparation, virtual screening, and post-processing sequentially:
+Launch the GUI from your Conda environment:
+```bash
+python gui_pipeline.py
+```
+1. **Create or Load Project**: Initialize a new workspace or open an existing `project_config.json`.
+2. **Load Ligands CSV**: Select a `.csv` file containing `id_ligand` and `smiles` columns.
+3. **Configure Receptor & Grid Box**:
+   - Enter an RCSB **PDB ID** (e.g., `7TLY`) or browse for a local `.pdb` file, then click **Inspect PDB / Ligands**.
+   - Choose which chains to keep (`ALL` or comma-separated IDs like `A,B`) and select **Kollman** or **Gasteiger** partial charges.
+   - Select **Automatic from co-crystallized PDB ligand** (with adjustable $\text{\AA}$ margin) or **Manual** coordinates/dimensions.
+4. **Run**: Click **Run Full Pipeline** or execute each stage individually while monitoring live logs.
+
+### Option B: Master Automated CLI Execution
 
 ```bash
 python main.py
 ```
 
-### Option B: Step-by-Step Manual Execution
+### Option C: Step-by-Step Modular CLI Execution
 
 ```text
 setup.py
@@ -95,55 +116,44 @@ docking_screaning.py
 docking_out.py
 ```
 
-1. **Project Setup**:
-   ```bash
-   python setup.py
-   ```
-   Creates project directory structure, `environment.yml`, `project_config.json`, and `dependencies_report.txt`.
+---
 
-2. **Environment Creation / Activation**:
+## Building the Portable Executable
+
+To package the entire GUI, scientific libraries, and AutoDock Vina engine into a standalone portable application:
+
+1. Activate your environment and ensure PyInstaller is installed:
    ```bash
-   conda env create -f environment.yml
    conda activate vina_pipeline
-   ```
-   *(If the environment already exists: `conda env update -n vina_pipeline -f environment.yml --prune`).*
-
-3. **Prepare Ligands**:
-   ```bash
-   python prepare_ligands.py
-   ```
-   Provide a CSV file containing `id_ligand` and `smiles` columns.
-
-4. **Prepare Receptor**:
-   ```bash
-   python prepare_receptor.py
-   ```
-   Select local PDB or download via RCSB PDB ID (e.g., `7TLY`), and specify grid box parameters.
-
-5. **Run Virtual Screening**:
-   ```bash
-   python docking_screaning.py
+   pip install pyinstaller
    ```
 
-6. **Analyze Results**:
+2. Run the automated builder script (downloads the official AutoDock Vina binary into `bin_vina/` if not already present):
    ```bash
-   python docking_out.py
+   python build_portable.py
    ```
+
+3. Or build a single-file executable (`--onefile`) directly from the root directory:
+   - **Windows (PowerShell/CMD)**:
+     ```powershell
+     python -m PyInstaller --noconfirm --clean --windowed --onefile --name "VinaScreeningStudio" --add-binary "bin_vina/vina.exe;bin_vina" --collect-all numpy --collect-all pandas --collect-all rdkit --collect-all meeko --collect-all Bio --hidden-import prepare_receptor --hidden-import docking_screaning --hidden-import docking_out gui_pipeline.py
+     ```
+   - **Linux / macOS**:
+     ```bash
+     python -m PyInstaller --noconfirm --clean --windowed --onefile --name "VinaScreeningStudio" --add-binary "bin_vina/vina:bin_vina" --collect-all numpy --collect-all pandas --collect-all rdkit --collect-all meeko --collect-all Bio --hidden-import prepare_receptor --hidden-import docking_screaning --hidden-import docking_out gui_pipeline.py
+     ```
+
+The resulting portable binary will be generated in `dist/VinaScreeningStudio.exe` (Windows) or `dist/VinaScreeningStudio` (Linux/macOS).
 
 ---
 
-## 1. Project Setup (`setup.py`)
+## Pipeline Modules & Outputs
 
-Generates project folder hierarchy, configuration metadata, and environment specification.
+### 1. Project Setup (`setup.py`)
+Generates the project directory hierarchy, `environment.yml`, `project_config.json`, and `dependencies_report.txt`.
 
-**Example Input**:
 ```text
-Enter project name: EGFR_screening
-```
-
-**Output Hierarchy**:
-```text
-EGFR_screening/
+<project_name>/
 ├── ligands_docking/
 ├── receptor_docking/
 ├── docking_poses/
@@ -154,11 +164,8 @@ EGFR_screening/
 └── project_config.json
 ```
 
----
-
-## 2. Ligand Preparation (`prepare_ligands.py`)
-
-Converts SMILES strings into 3D low-energy conformers and generates PDBQT ligand files.
+### 2. Ligand Preparation (`prepare_ligands.py`)
+Converts SMILES strings into 3D UFF-optimized conformers and writes PDBQT files via Meeko.
 
 **Input CSV format**:
 ```csv
@@ -169,27 +176,19 @@ LIG003,c1ccccc1
 ```
 
 **Output**:
-```text
-EGFR_screening/ligands_docking/
-├── LIG001.pdbqt
-├── LIG002.pdbqt
-└── LIG003.pdbqt
+- `<project_name>/ligands_docking/*.pdbqt`
+- `<project_name>/ligands_metadata.csv`
 
-EGFR_screening/ligands_metadata.csv
-```
-
----
-
-## 3. Receptor Preparation (`prepare_receptor.py`)
-
-Processes receptors using Open Babel CLI (`obabel`):
-1. Filters protein records (`ATOM`, `TER`, `END`).
-2. Adds polar hydrogens (`-h`) and calculates Gasteiger partial charges.
-3. Sanitizes forbidden tags (`ROOT`, `ENDROOT`, `BRANCH`, `ENDBRANCH`, `TORSDOF`) to ensure compatibility with AutoDock Vina.
+### 3. Receptor Preparation (`prepare_receptor.py`)
+Processes receptors in pure Python (BioPython + RDKit):
+1. Filters selected protein chains and retains catalytic metal ions while discarding water/solvent heteroatoms.
+2. Constructs ideal 3D coordinates for polar hydrogens (`HD`) on backbone amides and polar/ionizable side chains.
+3. Assigns **Kollman** or **Gasteiger** partial charges and AutoDock atom types, saving a full charge audit in `receptor_info.json`.
+4. Writes `conf.txt` with grid box coordinates, dimensions, and Vina sampling parameters.
 
 **Output**:
 ```text
-EGFR_screening/receptor_docking/
+<project_name>/receptor_docking/
 ├── receptor_original.pdb
 ├── receptor_cleaned.pdb
 ├── receptor.pdbqt
@@ -197,131 +196,72 @@ EGFR_screening/receptor_docking/
 └── receptor_info.json
 ```
 
----
-
-## 4. Virtual Screening (`docking_screaning.py`)
-
-Automatically detects prepared ligands, receptor PDBQT, and `conf.txt` settings to execute Vina docking with real-time log tracking.
+### 4. Virtual Screening (`docking_screaning.py`)
+Detects prepared ligands, `receptor.pdbqt`, and `conf.txt`, resolves the AutoDock Vina binary (bundled, local, or PATH), and executes docking silently without spawning console pop-up windows on Windows.
 
 **Output**:
 ```text
-EGFR_screening/docking_poses/*.pdbqt
-EGFR_screening/docking_log/*.log
-EGFR_screening/results/screening_summary.csv
+<project_name>/docking_poses/*_out.pdbqt
+<project_name>/docking_log/*.log
+<project_name>/results/screening_summary.csv
 ```
 
----
-
-## 5. Result Analysis (`docking_out.py`)
-
-Extracts binding affinities, ranks compounds, copies top pose structures, plots distribution charts, and exports summary statistics.
+### 5. Result Analysis (`docking_out.py`)
+Extracts Mode 1 binding affinities, merges them with ligand metadata, ranks compounds, copies the top 100 poses, and generates summary charts and statistics.
 
 **Generated Files**:
 ```text
-EGFR_screening/results/
-├── screening_results.csv
-├── top100_hits.csv
-├── docking_statistics.txt
-├── affinity_histogram.png
-└── top100_structures/
+<project_name>/results/
+├── screening_results.csv      # Full dataset ranked by binding affinity (kcal/mol)
+├── top100_hits.csv            # Top 100 highest-affinity compounds
+├── docking_statistics.txt     # Total, successful, failed dockings, min, max, mean, median, SD
+├── affinity_histogram.png     # 300 DPI binding affinity distribution histogram
+└── top100_structures/         # Copied PDBQT pose files for the top 100 compounds
 ```
-
-### Output Descriptions
-
-- **`screening_results.csv`**: Full dataset ranked by binding affinity (`kcal/mol`).
-- **`top100_hits.csv`**: Best 100 binding compounds.
-- **`top100_structures/`**: Copied PDBQT pose files for the top 100 compounds.
-- **`affinity_histogram.png`**: High-res distribution histogram of binding affinities.
-- **`docking_statistics.txt`**: Summary report covering total, successful, failed dockings, best/worst affinity, mean, median, and standard deviation.
 
 ---
 
 ## Validation Case Study: `test_covid`
 
-A complete test dataset and validation benchmark were conducted in the `test_covid` directory:
+A complete benchmark dataset is included in the `test_covid` directory:
 
 - **Target Receptor**: SARS-CoV-2 Main Protease / Mpro (**PDB ID: 7TLY**).
-- **Ligand Dataset**: 5 FDA-approved antiviral drugs in SMILES format.
+- **Ligand Dataset**: 5 reference antiviral compounds in SMILES format (`ligands_test.csv`).
 - **Benchmark Results**:
-  - `prepare_receptor.py` successfully downloaded `7TLY.pdb`, cleaned HETATM/water molecules, applied Gasteiger charges, and sanitized rigid receptor tags via `obabel`.
-  - `prepare_ligands.py` processed 5/5 SMILES into 3D low-energy conformers and generated PDBQT structures via Meeko.
-  - `docking_screaning.py` performed docking across all 5 ligands without parsing errors.
-  - `docking_out.py` generated affinity rankings, histogram distribution, and statistical metrics inside `test_covid/results/`.
+  - `prepare_receptor.py` downloaded `7TLY.pdb`, filtered non-protein heteroatoms, built explicit 3D polar hydrogens (`HD`), and assigned partial charges without external Open Babel dependencies.
+  - `prepare_ligands.py` generated 5/5 3D conformers and PDBQT structures via RDKit and Meeko.
+  - `docking_screaning.py` and `docking_out.py` completed screening and generated ranked tables, top structures, and 300 DPI affinity histograms inside `test_covid/results/`.
 
 ---
 
-## Troubleshooting & Common Solutions
-
-### 1. `PDBQT parsing error: Unknown or inappropriate tag found in rigid receptor. > ROOT`
-- **Cause**: Open Babel adds `ROOT` and `ENDROOT` tags during PDB to PDBQT conversion, which AutoDock Vina rejects in rigid receptors.
-- **Solution**: `prepare_receptor.py` automatically strips non-rigid tags (`ROOT`, `ENDROOT`, `BRANCH`, `ENDBRANCH`, `TORSDOF`) from `receptor.pdbqt`.
-
-### 2. `FileNotFoundError: project_config.json not found`
-- **Cause**: Static path resolution looking only in the working root directory.
-- **Solution**: Dynamic lookup `list(Path(".").glob("*/project_config.json"))` was implemented across all scripts (`prepare_ligands.py`, `prepare_receptor.py`, `docking_screaning.py`, `docking_out.py`).
-
-### 3. `CondaValueError: prefix already exists`
-- **Cause**: Attempting to recreate an existing Conda environment.
-- **Solution**: `main.py` checks environment status (`check_env_exists()`) and runs `conda env update` if `vina_pipeline` already exists.
-
-### 4. `TypeError` in `setup.py`
-- **Cause**: Passing concatenated path instead of distinct arguments to `write_project_config`.
-- **Solution**: Updated call signature to `write_project_config(project_path, project_name)`.
-
----
-
-## Directory Structure
+## Repository Structure
 
 ```text
-project_root/
-├── main.py
-├── setup.py
-├── prepare_ligands.py
-├── prepare_receptor.py
-├── docking_screaning.py
-├── docking_out.py
-├── test_covid/
-│   ├── ligands_docking/
-│   ├── receptor_docking/
-│   │   ├── receptor_original.pdb
-│   │   ├── receptor_cleaned.pdb
-│   │   ├── receptor.pdbqt
-│   │   ├── conf.txt
-│   │   └── receptor_info.json
-│   ├── docking_poses/
-│   ├── docking_log/
-│   ├── results/
-│   │   ├── screening_results.csv
-│   │   ├── top100_hits.csv
-│   │   ├── docking_statistics.txt
-│   │   ├── affinity_histogram.png
-│   │   └── top100_structures/
-│   ├── ligands_metadata.csv
-│   ├── project_config.json
-│   └── dependencies_report.txt
-└── README.md
+Virtual_Screaning_Workflow/
+├── gui_pipeline.py          # Tkinter Desktop GUI (auto/manual box, chain & charge selector)
+├── build_portable.py        # Automated PyInstaller portable executable builder
+├── main.py                  # Master CLI pipeline orchestrator
+├── setup.py                 # Project folder & Conda environment generator
+├── prepare_ligands.py       # SMILES -> 3D RDKit conformers -> Meeko PDBQT
+├── prepare_receptor.py      # Pure-Python PDB cleaner, 3D polar HD builder & Kollman/Gasteiger PDBQT
+├── docking_screaning.py     # AutoDock Vina batch screening engine
+├── docking_out.py           # Affinity ranking, Top 100 extraction, statistics & 300 DPI plots
+├── bin_vina/                # Local/bundled AutoDock Vina binary directory
+├── ligands_test.csv         # Sample SMILES input dataset
+├── test_covid/              # Validated SARS-CoV-2 Mpro (7TLY) benchmark project
+├── LICENSE                  # Apache-2.0 License
+└── README.md                # Documentation
 ```
-
----
-
-## Future Improvements
-
-- Automatic binding-site detection.
-- Multi-core parallel docking.
-- Consensus scoring and ADME filtering.
-- Molecular descriptor calculation and hit clustering.
-- Automated docking report generation (PDF/HTML).
 
 ---
 
 ## Citation
 
 If you use this pipeline in your research, please cite:
-- **AutoDock Vina**: Trott, O., & Olson, A. J. (2010). AutoDock Vina: improving the speed and accuracy of docking.
-- **Open Babel**: O'Boyle, N. M., et al. (2011). Open Babel: An open chemical toolbox.
-- **RDKit**: Open-source cheminformatics toolkit.
-- **Meeko**: Preparation of small molecules for AutoDock.
-- **Biopython**: Cock, P. J., et al. (2009). Biopython: freely available Python tools for computational molecular biology.
+- **AutoDock Vina**: Trott, O., & Olson, A. J. (2010). AutoDock Vina: improving the speed and accuracy of docking. *Journal of Computational Chemistry*, 31(2), 455–461.
+- **RDKit**: Landrum, G. RDKit: Open-source cheminformatics. https://www.rdkit.org
+- **Meeko**: Forli Lab, Scripps Research. Meeko: Preparation of small molecules for AutoDock. https://github.com/forlilab/Meeko
+- **Biopython**: Cock, P. J., et al. (2009). Biopython: freely available Python tools for computational molecular biology and bioinformatics. *Bioinformatics*, 25(11), 1422–1423.
 
 ---
 

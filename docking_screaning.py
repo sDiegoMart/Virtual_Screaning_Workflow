@@ -80,7 +80,26 @@ def extract_best_affinity(log_file):
 
     return affinity
 
+import sys
+import shutil
+from pathlib import Path
 
+def resolve_vina_executable() -> str:
+    exe_name = "vina.exe" if sys.platform.startswith("win") else "vina"
+    # 1. Inside PyInstaller portable bundle
+    if hasattr(sys, "_MEIPASS"):
+        bundled = Path(sys._MEIPASS) / "bin_vina" / exe_name
+        if bundled.exists():
+            return str(bundled)
+    # 2. Local bin_vina folder next to script/exe
+    local_bin = Path("bin_vina") / exe_name
+    if local_bin.exists():
+        return str(local_bin.resolve())
+    # 3. System PATH
+    system_vina = shutil.which(exe_name) or shutil.which("vina")
+    if system_vina:
+        return system_vina
+    raise FileNotFoundError(f"AutoDock Vina executable ({exe_name}) not found.")
 def run_vina(
     receptor,
     ligand,
@@ -91,7 +110,7 @@ def run_vina(
 
     command = [
 
-        "vina",
+        resolve_vina_executable(),
 
         "--receptor",
         str(receptor),
@@ -107,19 +126,16 @@ def run_vina(
 
     ]
 
+    creation_flags = subprocess.CREATE_NO_WINDOW if sys.platform.startswith("win") else 0
+
     with open(log_file, "w") as logfile:
-
         process = subprocess.Popen(
-
             command,
-
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-
             text=True,
-
-            bufsize=1
-
+            bufsize=1,
+            creationflags=creation_flags
         )
 
         for line in process.stdout:
