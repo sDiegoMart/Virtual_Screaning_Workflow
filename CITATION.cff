@@ -3,6 +3,7 @@ message: "If you use this software or workflow in your research, please cite it 
 title: "VinaScreeningStudio: Automated Python Pipeline and Desktop GUI for AutoDock Vina Virtual Screening"
 version: "1.0.0"
 date-released: "2026-12-14"
+doi: "10.5281/zenodo.25209761"
 license: "Apache-2.0"
 repository-code: "https://github.com/sDiegoMart/Virtual_Screaning_Workflow"
 authors:
@@ -15,7 +16,6 @@ authors:
   - family-names: "De Jesús-González"
     given-names: "Luis Adrián"
     affiliation: "Unidad de Investigación Biomédica de Zacatecas, Instituto Mexicano del Seguro Social, Zacatecas, Mexico"
-    email: "luis.dejesus@cinvestav.mx"
 keywords:
   - autodock-vina
   - virtual-screening
