@@ -273,12 +273,27 @@ If you use this pipeline in your research, please cite:
 
 - **Diego Martínez** — Departamento de Microbiología, Facultad de Medicina, Universidad Autónoma de San Luis Potosí (UASLP), San Luis Potosí, Mexico.
 - **Sofía Bernal-Silva** — Departamento de Microbiología, Facultad de Medicina, Universidad Autónoma de San Luis Potosí (UASLP), San Luis Potosí, Mexico.
-- **Luis Adrián De Jesús-González** — Unidad de Investigación Biomédica de Zacatecas, Instituto Mexicano del Seguro Social, Interior de la Alameda # 45, Zacatecas 98000, Mexico (`luis.dejesus@cinvestav.mx` / `adrian_6101@hotmail.com`).
+- **Luis Adrián De Jesús-González** — Unidad de Investigación Biomédica de Zacatecas, Instituto Mexicano del Seguro Social, Zacatecas, Mexico.
 
-### Suggested Citation
-
-> Martínez, D., Bernal-Silva, S., & De Jesús-González, L. A. (2026). *VinaScreeningStudio: Automated Python Pipeline and Desktop GUI for AutoDock Vina Virtual Screening* (v1.0.0). GitHub / Zenodo. https://github.com/sDiegoMart/Virtual_Screaning_Workflow
 
 ## License
 
 Apache-2.0 License
+
+## Citation
+
+If you use **VinaScreeningStudio** or this virtual screening workflow in your research, please cite:
+
+> Martínez, D., Bernal-Silva, S., & De Jesús-González, L. A. (2026). *VinaScreeningStudio: Automated Python Pipeline and Desktop GUI for AutoDock Vina Virtual Screening* (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.25209761
+
+```bibtex
+@software{martinez_vinascreeningstudio_2026,
+  author       = {Martínez, Diego and Bernal-Silva, Sofía and De Jesús-González, Luis Adrián},
+  title        = {{VinaScreeningStudio: Automated Python Pipeline and Desktop GUI for AutoDock Vina Virtual Screening}},
+  month        = dec,
+  year         = 2026,
+  publisher    = {Zenodo},
+  version      = {v1.0.0},
+  doi          = {10.5281/zenodo.25209761},
+  url          = {[https://doi.org/10.5281/zenodo.25209761](https://doi.org/10.5281/zenodo.25209761)}
+}
