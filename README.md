@@ -1,5 +1,9 @@
 # AutoDock Vina Virtual Screening Pipeline
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25209761.svg)](https://doi.org/10.5281/zenodo.25209761)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+
+
 A Python-based, fully automated pipeline—available via **CLI** or **Desktop GUI (`VinaScreeningStudio`)**—for ligand preparation, pure-Python receptor parameterization, virtual screening, and result analysis using AutoDock Vina.
 
 This workflow seamlessly takes you from a raw SMILES CSV file and a PDB structure (local or RCSB PDB ID) to fully processed, ranked docking results, automated environment provisioning via Conda, standalone portable executables, and publication-ready outputs.
@@ -264,6 +268,16 @@ If you use this pipeline in your research, please cite:
 - **Biopython**: Cock, P. J., et al. (2009). Biopython: freely available Python tools for computational molecular biology and bioinformatics. *Bioinformatics*, 25(11), 1422–1423.
 
 ---
+
+### Authors & Affiliations
+
+- **Diego Martínez** — Departamento de Microbiología, Facultad de Medicina, Universidad Autónoma de San Luis Potosí (UASLP), San Luis Potosí, Mexico.
+- **Sofía Bernal-Silva** — Departamento de Microbiología, Facultad de Medicina, Universidad Autónoma de San Luis Potosí (UASLP), San Luis Potosí, Mexico.
+- **Luis Adrián De Jesús-González** — Unidad de Investigación Biomédica de Zacatecas, Instituto Mexicano del Seguro Social, Interior de la Alameda # 45, Zacatecas 98000, Mexico (`luis.dejesus@cinvestav.mx` / `adrian_6101@hotmail.com`).
+
+### Suggested Citation
+
+> Martínez, D., Bernal-Silva, S., & De Jesús-González, L. A. (2026). *VinaScreeningStudio: Automated Python Pipeline and Desktop GUI for AutoDock Vina Virtual Screening* (v1.0.0). GitHub / Zenodo. https://github.com/sDiegoMart/Virtual_Screaning_Workflow
 
 ## License
 
