@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this software or workflow in your research, please cite it as below."
+title: "VinaScreeningStudio: Automated Python Pipeline and Desktop GUI for AutoDock Vina Virtual Screening"
+version: "1.0.0"
+date-released: "2026-12-14"
+license: "Apache-2.0"
+repository-code: "https://github.com/sDiegoMart/Virtual_Screaning_Workflow"
+authors:
+  - family-names: "Martínez"
+    given-names: "Diego"
+    affiliation: "Departamento de Microbiología, Facultad de Medicina, Universidad Autónoma de San Luis Potosí (UASLP), San Luis Potosí, Mexico"
+  - family-names: "Bernal-Silva"
+    given-names: "Sofía"
+    affiliation: "Departamento de Microbiología, Facultad de Medicina, Universidad Autónoma de San Luis Potosí (UASLP), San Luis Potosí, Mexico"
+  - family-names: "De Jesús-González"
+    given-names: "Luis Adrián"
+    affiliation: "Unidad de Investigación Biomédica de Zacatecas, Instituto Mexicano del Seguro Social, Zacatecas, Mexico"
+    email: "luis.dejesus@cinvestav.mx"
+keywords:
+  - autodock-vina
+  - virtual-screening
+  - molecular-docking
+  - cheminformatics
+  - drug-repurposing
+  - rdkit
+  - meeko
+  - biopython
+  - tkinter-gui
